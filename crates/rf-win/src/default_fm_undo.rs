@@ -77,6 +77,14 @@ pub fn remove_menu_entry(classes_root: &str) {
     }
 }
 
+/// On an archive verb of ours that the user asked for (this fork's mods/archives.ps1): it is not one an older version left behind.
+pub const KEEP_VERB: &str = "rustyfiles.keep";
+
+/// Whether the archive verbs were asked for, and so stay when an older registration is brought up to date. `disable` still takes them.
+pub fn archive_verbs_kept(classes_root: &str) -> bool {
+    ARCHIVE_VERBS.iter().all(|v| ours(classes_root, v) && CURRENT_USER.open(format!(r"{classes_root}\{v}")).and_then(|k| k.get_string(KEEP_VERB)).is_ok())
+}
+
 /// Our old archive verb overrides go (another app's own ones stay).
 pub fn remove_archive_verbs(classes_root: &str) -> bool {
     let Ok(base) = CURRENT_USER.create(classes_root) else { return false };

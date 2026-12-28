@@ -106,7 +106,9 @@ pub fn enable(exe: &str, classes_root: &str) -> anyhow::Result<()> {
     for (clsid, shell_name) in SHELL_CLASS_VERBS {
         set_shell_class_verb(&base, exe, clsid, shell_name)?;
     }
-    remove_archive_verbs(classes_root);
+    if !archive_verbs_kept(classes_root) {
+        remove_archive_verbs(classes_root);
+    }
     register_app(exe, classes_root)
 }
 
@@ -162,7 +164,14 @@ pub fn register_app(exe: &str, classes_root: &str) -> anyhow::Result<()> {
     let chosen = app.get_string("ApplicationIcon").ok().filter(|v| is_chosen_icon(v));
     app.set_string("ApplicationIcon", chosen.unwrap_or_else(|| app_icon_value(exe)))?;
     app.set_string("ApplicationCompany", "rustyfiles")?;
+    // Where the user gave us Windows' own archive class, we are not offered a second time beside it: with two programs and no choice
+    // made, Windows asks at every archive.
+    let kept = archive_verbs_kept(classes_root);
+    let windows_own = |e: &str| windows_registry::LOCAL_MACHINE.open(format!(r"{CLASSES}\{e}")).and_then(|k| k.get_string("")).is_ok_and(|c| c == "ArchiveFolder");
     for e in ARCHIVE_EXTS {
+        if kept && windows_own(e) {
+            continue;
+        }
         base.create(format!(r"{e}\OpenWithProgids"))?.set_string(PROGID, "")?;
     }
     let root = software_root(classes_root);
@@ -245,7 +254,7 @@ pub fn add_archives(exe: &str, classes_root: &str) -> bool {
     if !is_enabled(classes_root) {
         return false;
     }
-    let removed = remove_archive_verbs(classes_root);
+    let removed = !archive_verbs_kept(classes_root) && remove_archive_verbs(classes_root);
     let added = !app_registered(exe, classes_root) && register_app(exe, classes_root).is_ok();
     let mut class_verbs = false;
     if let Ok(base) = CURRENT_USER.create(classes_root) {
@@ -615,6 +624,23 @@ mod tests {
         let k = shell.open(r"open\command").unwrap();
         assert_eq!(k.get_string("DelegateExecute").unwrap(), "other");
         assert!(k.get_string("").is_err());
+        let _ = CURRENT_USER.remove_tree(software_root(&root));
+    }
+
+    #[test]
+    fn archive_verbs_the_user_asked_for_stay_until_disabled() {
+        let root = format!(r"Software\rustyfiles-test-keep-{}\Classes", std::process::id());
+        let exe = r"C:\x\rustyfiles.exe";
+        let base = CURRENT_USER.create(&root).unwrap();
+        for v in ARCHIVE_VERBS {
+            set_command(&base, &format!(r"{v}\command"), r#""C:\x\rustyfiles.exe" "%1""#).unwrap();
+            base.create(v).unwrap().set_string(KEEP_VERB, "1").unwrap();
+        }
+        enable(exe, &root).unwrap();
+        add_archives(exe, &root);
+        assert!(ARCHIVE_VERBS.iter().all(|v| ours(&root, v)));
+        disable(&root).unwrap();
+        assert!(!ARCHIVE_VERBS.iter().any(|v| ours(&root, v)));
         let _ = CURRENT_USER.remove_tree(software_root(&root));
     }
 
