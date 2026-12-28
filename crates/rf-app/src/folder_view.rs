@@ -19106,6 +19106,16 @@ fn search_under(
             None => {}
         }
     }
+    // `content:` where Windows' index did not answer: the files are read (it found nothing there before)
+    if let Some(q) = rf_win::contentsearch::split(&own) {
+        let _ = tx.unbounded_send(Msg::Stage(SearchStage::Walk));
+        let tx2 = tx.clone();
+        let r = rf_win::contentsearch::search(root.to_path_buf(), &q, include_hidden, max_results, &|| cancel.load(Ordering::Relaxed), &mut |hits| {
+            let (es, ps) = hits.into_iter().map(|h| (h.entry, Arc::<std::path::Path>::from(h.path.parent().unwrap_or(&h.path)))).unzip();
+            let _ = tx2.unbounded_send(Msg::Hits(es, ps));
+        });
+        return Some(r.map_err(|e| e.to_string()));
+    }
     if seen.is_some() {
         return Some(Ok(found));
     }

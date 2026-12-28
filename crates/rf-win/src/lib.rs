@@ -129,6 +129,7 @@ pub mod propcols;
 pub mod recycle;
 pub mod recycle_settings;
 pub mod search;
+pub mod contentsearch;
 pub mod runcmd;
 pub mod runfind;
 pub mod settingscat;
