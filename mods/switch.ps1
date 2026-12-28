@@ -21,13 +21,17 @@ if (-not $ModOnly) {
     "Win+E -> $target"
 }
 if (Test-Path $mod) {
-    $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole("Administrators")
+    # (by the role, not its name: "Administrators" is called otherwise on a Windows in another language)
+    $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     if ($admin) {
         # (empty: the mod's own default, MacFinder)
         Set-ItemProperty "$mod\Settings" "finderPath" $(if ($Back) { "" } else { $rusty })
         # Windhawk reads the settings again when this number changes
         $now = [int]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -band 0x7fffffff)
         Set-ItemProperty $mod "SettingsChangeTime" $now -Type DWord
+    } elseif ($ModOnly) {
+        # this is the copy started for the permission: it never starts another
+        throw "No administrator rights"
     } else {
         $switches = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -ModOnly" + $(if ($Back) { " -Back" })
         $p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ArgumentList $switches
