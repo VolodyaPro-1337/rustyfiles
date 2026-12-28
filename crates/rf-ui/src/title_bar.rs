@@ -53,6 +53,47 @@ const STANDARD: WindowButtonLayout = WindowButtonLayout {
     right: [Some(WindowButton::Minimize), Some(WindowButton::Maximize), Some(WindowButton::Close)],
 };
 
+/// The order of a Mac's own buttons, from the left.
+const MAC: WindowButtonLayout = WindowButtonLayout {
+    left: [Some(WindowButton::Close), Some(WindowButton::Minimize), Some(WindowButton::Maximize)],
+    right: [None; gpui::MAX_BUTTONS_PER_SIDE],
+};
+
+static MAC_BUTTONS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The setting "Mac-style window buttons": only where this bar draws the buttons itself and the desktop has no order of its own.
+pub fn set_mac_buttons(on: bool) {
+    MAC_BUTTONS.store(on && cfg!(windows), std::sync::atomic::Ordering::Relaxed);
+}
+
+fn mac_buttons() -> bool {
+    MAC_BUTTONS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// How far the round buttons push the bar's content from its start; zero without them.
+pub fn lead() -> Pixels {
+    if mac_buttons() { caption::ROUND_INSET + caption::ROUND_SLOT * 3. } else { Pixels::ZERO }
+}
+
+/// One round button. Grey while another window is in front; the glyph shows with the pointer over any of the three.
+fn round_button(button: WindowButton, labels: Labels, maximized: bool, active: bool) -> Stateful<Div> {
+    let (area, icon, name) = labels.control(button, maximized);
+    let color = match button {
+        _ if !active => colors::ROUND_IDLE,
+        WindowButton::Close => colors::ROUND_CLOSE,
+        WindowButton::Minimize => colors::ROUND_MINIMIZE,
+        WindowButton::Maximize => colors::ROUND_ZOOM,
+    };
+    let glyph = gpui::div().invisible().group_hover(ROUND_GROUP, |s| s.visible())
+        .child(Icon::new(icon).size(caption::ROUND_GLYPH).text_color(gpui::black().opacity(0.6)));
+    h_flex().id(button.id()).role(Role::Button).aria_label(SharedString::new_static(name))
+        .w(caption::ROUND_SLOT).h_full().flex_shrink_0().items_center().justify_center()
+        .window_control_area(area)
+        .child(h_flex().size(caption::ROUND).rounded_full().items_center().justify_center().bg(rgb(color)).child(glyph))
+}
+
+const ROUND_GROUP: &str = "round-window-buttons";
+
 fn layout(window: &Window, cx: &App) -> Option<WindowButtonLayout> {
     if cfg!(target_os = "macos") {
         None
@@ -61,7 +102,7 @@ fn layout(window: &Window, cx: &App) -> Option<WindowButtonLayout> {
         matches!(window.window_decorations(), gpui::Decorations::Client { .. })
             .then(|| cx.button_layout().unwrap_or(STANDARD))
     } else {
-        Some(STANDARD)
+        Some(if mac_buttons() { MAC } else { STANDARD })
     }
 }
 
@@ -169,7 +210,13 @@ impl RenderOnce for TitleBar {
             .pl(self.surface.drag_inset(start, window.is_fullscreen(), rem))
             .window_control_area(WindowControlArea::Drag);
         if let Some(layout) = layout {
-            bar = bar.children(buttons(layout.left));
+            bar = if mac_buttons() {
+                let active = window.is_window_active();
+                bar.child(h_flex().group(ROUND_GROUP).h_full().flex_shrink_0().pl(caption::ROUND_INSET)
+                    .children(visible(layout.left, controls).map(|b| round_button(b, self.labels, maximized, active))))
+            } else {
+                bar.children(buttons(layout.left))
+            };
         }
         #[cfg(target_os = "linux")]
         let drag = if layout.is_some() && controls.window_menu {
@@ -246,6 +293,8 @@ mod tests {
         assert!(visible([Some(Close), Some(Maximize), Some(Minimize)], controls).eq([Close, Minimize]));
         controls.minimize = false;
         assert!(visible(STANDARD.right, controls).eq([Close]));
+        assert!(visible(MAC.left, WindowControls::default()).eq([Close, Minimize, Maximize]));
+        assert!(visible(MAC.right, WindowControls::default()).next().is_none());
     }
 
     #[test]

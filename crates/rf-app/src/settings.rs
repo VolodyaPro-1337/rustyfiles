@@ -101,6 +101,8 @@ impl SettingsExt for Settings {
         SHORTCUT_ARROWS_HIDDEN.store(self.hide_shortcut_arrows, Ordering::Relaxed);
         SHORT_SHORTCUT_NAMES.store(self.short_shortcut_names, Ordering::Relaxed);
         COMPACT_WINDOW.store(self.compact_window, Ordering::Relaxed);
+        PE_DETAILS.store(self.pe_details, Ordering::Relaxed);
+        rf_ui::title_bar::set_mac_buttons(self.mac_buttons);
         COMPACT_ITEMS.store(self.compact_items, Ordering::Relaxed);
         TILE_NAME_LINES.store(self.tile_name_lines.clamp(2, 4), Ordering::Relaxed);
         TILE_SIZE_LINE.store(self.tile_size_line, Ordering::Relaxed);

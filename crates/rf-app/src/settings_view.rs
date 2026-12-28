@@ -5655,6 +5655,20 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     )));
     v.push((ag(AppearanceGroup::Text), card(
         p,
+        L::CircleX,
+        t!("Mac gibi pencere düğmeleri"),
+        Some(t!("Kapat, küçült ve büyüt düğmeleri solda, renkli yuvarlaklar olarak durur.")),
+        sw("mac-buttons", p, s.mac_buttons, |s, v| s.mac_buttons = v),
+    )));
+    v.push((ag(AppearanceGroup::Text), card(
+        p,
+        L::Code,
+        t!("DirectLook'ta program ayrıntıları"),
+        Some(t!("Bir EXE ya da DLL'de Boşluk tuşu bilgi kartı yerine başlıkları, bölümleri, içe ve dışa aktarılanları ve baytları gösterir.")),
+        sw("pe-details", p, s.pe_details, |s, v| s.pe_details = v),
+    )));
+    v.push((ag(AppearanceGroup::Text), card(
+        p,
         L::Rows3,
         t!("Kenar çubuğu satırları"),
         Some(t!("Satırlar inceldikçe kaydırmadan daha çok yer görünür")),

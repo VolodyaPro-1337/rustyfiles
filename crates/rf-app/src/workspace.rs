@@ -227,7 +227,7 @@ fn tab_column_snap_hit(cursor: (i32, i32), win_rect: [i32; 4], scale: f32, colum
 /// When `current_ix` is `Some(cur)`, only swaps with an adjacent neighbor once the cursor crosses that neighbor's midpoint (no oscillation).
 fn tab_snap_slot_from_widths(rel_x_logical: f32, widths: &[f32], current_ix: Option<usize>, pinned_count: usize, scroll_x: f32) -> usize {
     const TAB_GAP: f32 = 4.0;
-    let start_x = f32::from(rf_ui::tokens::caption::START) + TITLEBAR_LEAD + TAB_GAP + scroll_x;
+    let start_x = f32::from(rf_ui::title_bar::lead() + rf_ui::tokens::caption::START) + TITLEBAR_LEAD + TAB_GAP + scroll_x;
     if widths.is_empty() {
         return pinned_count;
     }

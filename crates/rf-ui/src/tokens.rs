@@ -95,6 +95,10 @@ pub mod caption {
     pub const MIN_TITLE: Pixels = px(80.);
     pub const TRAFFIC_LIGHTS: Pixels = px(80.);
     pub const LIGHT_OFFSET: Pixels = px(9.);
+    pub const ROUND: Pixels = px(12.);
+    pub const ROUND_SLOT: Pixels = px(20.);
+    pub const ROUND_INSET: Pixels = px(10.);
+    pub const ROUND_GLYPH: Pixels = px(8.);
     pub const ICON: Rems = rems(0.875);
     pub const OVERLAY_ICON: Pixels = px(15.);
     pub const OVERLAY: Hsla = hsla(0., 0., 0., 0.55);
@@ -111,6 +115,11 @@ pub mod window {
     pub const CLOSE_HOVER: u32 = 0xC42B1C;
     pub const CLOSE_PRESSED: u32 = 0xB3271A;
     pub const CLOSE_ICON: Hsla = gpui::white();
+    // the round buttons at the left (macOS' own colours)
+    pub const ROUND_CLOSE: u32 = 0xFF5F57;
+    pub const ROUND_MINIMIZE: u32 = 0xFEBC2E;
+    pub const ROUND_ZOOM: u32 = 0x28C840;
+    pub const ROUND_IDLE: u32 = 0x8E8E93;
 
     /// Opaque ink and paper for editing and rich text, independent of the glass wash.
     #[derive(Clone, Copy)]

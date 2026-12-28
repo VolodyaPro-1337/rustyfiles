@@ -16,6 +16,7 @@ pub mod image;
 pub mod info;
 pub mod markdown;
 pub mod pdf;
+pub mod pe;
 pub mod rd_video;
 pub mod text;
 mod text_select;
@@ -36,6 +37,7 @@ pub fn all() -> Vec<Box<dyn Viewer>> {
         Box::new(csv::CsvViewer::default()),
         Box::new(email::EmailViewer::default()),
         Box::new(font::FontViewer::default()),
+        Box::new(pe::PeViewer::default()),
         Box::new(hex::HexViewer::default()),
         Box::new(text::TextViewer::default()),
     ]

@@ -1733,6 +1733,12 @@ pub struct Settings {
     /// corners at its right and bottom; icons and text keep their size (a Discord request, 2026-11-22: room on small laptop screens).
     #[serde(default)]
     pub compact_window: bool,
+    /// Round window buttons at the left, as on a Mac. Off by default.
+    #[serde(default)]
+    pub mac_buttons: bool,
+    /// DirectLook opens a program's headers, sections, imports and exports instead of its info card. Off by default.
+    #[serde(default)]
+    pub pe_details: bool,
     /// With the Windows File Explorer look, File Explorer's own measures (issue 693): Segoe UI at 12 px (9 pt) in the list and the
     /// sidebar, black in the light theme, Details rows 28 px apart at the default size, the sidebar's rows 32.
     pub explorer_metrics: bool,
@@ -3188,6 +3194,8 @@ impl Default for Settings {
             windows_file_explorer_theme: false,
             menu_material: MenuMaterial::default(),
             compact_window: false,
+            mac_buttons: false,
+            pe_details: false,
             explorer_metrics: false,
             compact_menus: false,
             menu_close_submenu_on_leave: false,
@@ -3651,6 +3659,7 @@ pub fn shortcut_arrows_hidden() -> bool {
     SHORTCUT_ARROWS_HIDDEN.load(Ordering::Relaxed)
 }
 pub static COMPACT_WINDOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static PE_DETAILS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static COMPACT_ITEMS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static ICON_THEME: AtomicU8 = AtomicU8::new(0);
 /// The selected freedesktop pack's folder name, read by the icon cache without a `Settings` global.
@@ -3903,6 +3912,11 @@ pub fn theme_override() -> ThemePref {
 /// The setting "Compact window", read without an `App` (the bars' heights, see `theme::titlebar_h`).
 pub fn compact_window() -> bool {
     COMPACT_WINDOW.load(Ordering::Relaxed)
+}
+
+/// The setting "Program details in DirectLook", read where the viewers have no `App` at hand.
+pub fn pe_details() -> bool {
+    PE_DETAILS.load(Ordering::Relaxed)
 }
 
 /// The setting "Compact items", read without an `App` (the lists' row heights, see `FolderView::row_h`).
