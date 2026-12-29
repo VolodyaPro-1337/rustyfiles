@@ -1920,6 +1920,10 @@ pub struct Settings {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub default_sort_then: Vec<(rf_core::SortKey, rf_core::SortDir)>,
     pub default_group: String,
+    /// Date groups count back from today (last 7 days, last 30 days, past year) instead of following the calendar's weeks and
+    /// months, where the first days of a week leave "This week" nearly empty. Off by default.
+    #[serde(default)]
+    pub rolling_date_groups: bool,
     /// The groups folded in a folder are kept for it (`layouts::set_folds`) and folded again whenever it is opened, after a restart
     /// too (issue 3909). Off: Back and Up fold them again within a tab, any other visit opens every group.
     pub remember_folded_groups: bool,
@@ -3268,6 +3272,7 @@ impl Default for Settings {
             default_sort_desc: false,
             default_sort_then: Vec::new(),
             default_group: "none".into(),
+            rolling_date_groups: false,
             remember_folded_groups: false,
             name_column_fills: false,
             folders_first: true,
@@ -3660,6 +3665,7 @@ pub fn shortcut_arrows_hidden() -> bool {
 }
 pub static COMPACT_WINDOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static PE_DETAILS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static ROLLING_DATE_GROUPS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static COMPACT_ITEMS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static ICON_THEME: AtomicU8 = AtomicU8::new(0);
 /// The selected freedesktop pack's folder name, read by the icon cache without a `Settings` global.
@@ -3917,6 +3923,11 @@ pub fn compact_window() -> bool {
 /// The setting "Program details in DirectLook", read where the viewers have no `App` at hand.
 pub fn pe_details() -> bool {
     PE_DETAILS.load(Ordering::Relaxed)
+}
+
+/// `Settings::rolling_date_groups`, read where a list is grouped off the UI thread.
+pub fn rolling_date_groups() -> bool {
+    ROLLING_DATE_GROUPS.load(Ordering::Relaxed)
 }
 
 /// The setting "Compact items", read without an `App` (the lists' row heights, see `FolderView::row_h`).

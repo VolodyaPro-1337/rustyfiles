@@ -436,6 +436,8 @@ struct DayCtx {
     today_week: chrono::IsoWeek,
     last_week: chrono::IsoWeek,
     last_month: (i32, u32),
+    /// `Settings::rolling_date_groups`.
+    rolling: bool,
 }
 
 impl DayCtx {
@@ -443,7 +445,7 @@ impl DayCtx {
         use chrono::Datelike;
         let today = now.date_naive();
         let last_month = if now.month() == 1 { (now.year() - 1, 12) } else { (now.year(), now.month() - 1) };
-        DayCtx { now, today, today_week: today.iso_week(), last_week: (today - chrono::Duration::days(7)).iso_week(), last_month }
+        DayCtx { now, today, today_week: today.iso_week(), last_week: (today - chrono::Duration::days(7)).iso_week(), last_month, rolling: false }
     }
 
     /// A time as the local calendar shows it, or None for no time. Only 0 is no time: a negative one is a real date
@@ -474,6 +476,10 @@ fn relative_day_in(ms: i64, ctx: &DayCtx) -> (u32, &'static str) {
         d if d < 0 => (0, "Gelecekte"),
         0 => (1, "Bugün"),
         1 => (2, "Dün"),
+        d if ctx.rolling && d <= 7 => (3, "Son 7 gün"),
+        d if ctx.rolling && d <= 30 => (5, "Son 30 gün"),
+        d if ctx.rolling && d <= 365 => (7, "Son bir yıl içinde"),
+        _ if ctx.rolling => (9, "Daha eski"),
         d if d < 7 && day.iso_week() == ctx.today_week => (3, "Bu hafta"),
         d if d < 14 && day.iso_week() == ctx.last_week => (4, "Geçen hafta"),
         _ if t.year() == now.year() && t.month() == now.month() => (5, "Bu ay"),
@@ -1697,7 +1703,7 @@ fn view_of_kept(entries: &[Entry], sorted: Arc<Vec<u32>>, keep: Option<&dyn Fn(u
     let mut rows = Vec::new();
     let mut row_of_vi = Vec::new();
     if group != GroupBy::None {
-        let ctx = DayCtx::new(chrono::Local::now());
+        let ctx = DayCtx { rolling: crate::settings::rolling_date_groups(), ..DayCtx::new(chrono::Local::now()) };
         let mut table = GroupTable {
             groups: Vec::new(),
             first_by_rank: Default::default(),
@@ -2798,6 +2804,7 @@ impl FolderView {
             (folder_order(s, false), s.folders_follow_sort)
         };
         let mut mixed_seen = cx.global::<crate::settings::Settings>().folders_first_by_name_only;
+        let mut rolling_seen = cx.global::<crate::settings::Settings>().rolling_date_groups;
         #[cfg(windows)]
         let mut cloud_enabled = cx.global::<crate::settings::Settings>().hyperdrive_enabled;
         cx.observe_global::<crate::settings::Settings>(move |this, cx| {
@@ -2823,6 +2830,10 @@ impl FolderView {
             let mixed = cx.global::<crate::settings::Settings>().folders_first_by_name_only;
             if std::mem::replace(&mut mixed_seen, mixed) != mixed {
                 this.folder_mixing_changed(cx);
+            }
+            let rolling = cx.global::<crate::settings::Settings>().rolling_date_groups;
+            if std::mem::replace(&mut rolling_seen, rolling) != rolling && this.group != GroupBy::None {
+                this.rebuild_visible();
             }
             this.follow_settings_columns(cx);
             let s = cx.global::<crate::settings::Settings>();
@@ -19355,6 +19366,30 @@ mod date_group_tests {
 
     fn at(y: i32, m: u32, d: u32) -> chrono::DateTime<chrono::Local> {
         chrono::Local.with_ymd_and_hms(y, m, d, 12, 0, 0).single().unwrap()
+    }
+
+    /// Counted back from today, the start of a week or a month changes nothing.
+    #[test]
+    fn rolling_date_groups_count_back_from_today() {
+        // Tuesday 1 December 2026
+        let ctx = super::DayCtx { rolling: true, ..super::DayCtx::new(at(2026, 12, 1)) };
+        let group = |t: chrono::DateTime<chrono::Local>| super::relative_day_in(t.timestamp_millis(), &ctx);
+        let days = [
+            (at(2026, 12, 2), "Gelecekte"),
+            (at(2026, 12, 1), "Bugün"),
+            (at(2026, 11, 30), "Dün"),
+            (at(2026, 11, 24), "Son 7 gün"),
+            (at(2026, 11, 23), "Son 30 gün"),
+            (at(2026, 11, 1), "Son 30 gün"),
+            (at(2026, 10, 31), "Son bir yıl içinde"),
+            (at(2025, 12, 1), "Son bir yıl içinde"),
+            (at(2025, 11, 30), "Daha eski"),
+        ];
+        for (t, label) in days {
+            assert_eq!(group(t).1, label, "{t}");
+        }
+        assert!(days.windows(2).all(|w| group(w[0].0).0 <= group(w[1].0).0), "newest first");
+        assert_eq!(super::relative_day_in(0, &ctx).1, "Bilinmiyor");
     }
 
     /// Discussion 1095: the future, last week, last month and last year have groups of their own, in time order.

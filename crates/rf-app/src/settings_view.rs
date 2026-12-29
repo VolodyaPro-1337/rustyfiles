@@ -6693,6 +6693,13 @@ fn layout(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         ),
         card(
             p,
+            L::CalendarDays,
+            t!("Tarih gruplarını bugünden geriye say"),
+            Some(t!("Bu hafta, Geçen hafta ve Bu ay yerine Son 7 gün, Son 30 gün ve Son bir yıl içinde")),
+            sw("rolling-dates", p, s.rolling_date_groups, |s, v| s.rolling_date_groups = v),
+        ),
+        card(
+            p,
             L::ChevronsDownUp,
             t!("Daraltılan grupları hatırla"),
             Some(t!("Bir klasörde daraltılan gruplar, klasör yeniden açıldığında da daraltılmış gelir; rustyfiles yeniden başlatıldıktan sonra da")),

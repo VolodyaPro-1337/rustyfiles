@@ -4632,6 +4632,9 @@ pub const EN: &[(&str, &str)] = &[
     ("Bağlanmamış", "Not mounted"),
     // an option on the command line that rustyfiles does not know (issue 5696)
     ("Bilinmeyen seçenek:", "Unknown option:"),
+    ("Tarih gruplarını bugünden geriye say", "Count date groups back from today"),
+    ("Bu hafta, Geçen hafta ve Bu ay yerine Son 7 gün, Son 30 gün ve Son bir yıl içinde", "Last 7 days, Last 30 days and Past year instead of This week, Last week and This month"),
+    ("Son bir yıl içinde", "Past year"),
 ];
 
 
